@@ -1,0 +1,13 @@
+.neon
+node_modules/
+.env
+.env.*
+!.env.example
+.idea/
+*.iml
+.DS_Store
+*.log
+**/.gradle/
+**/build/
+**/target/
+**/dist/

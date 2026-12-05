@@ -1,0 +1,15 @@
+# Build context: repository root  (docker build -f deployment/Dockerfile.backend .)
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY backend/pom.xml backend/pom.xml
+COPY database database
+COPY backend/src backend/src
+RUN mvn -f backend/pom.xml -q -DskipTests package
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+RUN useradd --system --uid 1001 leadora
+COPY --from=build /app/backend/target/leadora-backend-*.jar app.jar
+USER leadora
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

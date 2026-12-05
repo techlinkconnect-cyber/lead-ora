@@ -1,0 +1,25 @@
+leadora.zip, with separate frontend/, backend/, database/ and deployment/ folders and the stack from Tech.txt. The frontend type-checks and builds. The backend is not compiled or run yet, because this environment has no Maven or JDK compiler. Run mvn spring-boot:run first and expect to fix small compile errors.
+
+What's built (Phase 1):
+
+Lead capture and import: add and edit leads through a form, or import a CSV with a downloadable template and per-row error reporting.
+Lead dashboard: total leads, conversion rate, open pipeline value, follow-ups due today and overdue, a leads-by-stage chart, and a list of the next follow-ups.
+Follow-up reminders: add follow-ups with due dates, tick them done or reopen them, and see Pending, Overdue and Completed tabs.
+Sales pipeline: a drag-and-drop board with stages New, Contacted, Qualified, Converted and Lost, with a lead count and value per stage.
+Auth and organizations: register (which creates a workspace), login, Admin and Member roles, and a Team page where admins add teammates. Every query is scoped to the organization.
+
+Run it locally:
+
+docker compose -f docker-compose.dev.yml up -d
+cd backend && mvn spring-boot:run
+cd frontend && npm install && npm run dev
+
+For deployment, deployment/ has Dockerfiles, Nginx, Compose and a Let's Encrypt config for the OCI VM. The README has the steps and the full endpoint list.
+
+Not included:
+
+Password reset is missing because it needs email, which is a Phase 2 item.
+Follow-up reminders show in the app only; there is no email or WhatsApp push yet.
+Phases 2 and 3 are not built.
+The pipeline loads up to 500 leads, and CSV import is capped at 2,000 rows.
+Money shows in INR and "due today" uses Asia/Kolkata. Both are one-line changes.

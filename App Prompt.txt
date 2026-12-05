@@ -1,0 +1,16 @@
+Build the below application.
+Application Name : Leadora
+Development roadmap
+Phase	Features	Priority
+1	Lead capture and manual import	Essential
+1	Lead management dashboard	Essential
+1	Follow-up reminders	Essential
+1	Sales pipeline	Essential
+2	WhatsApp and email integration	High
+2	AI lead scoring	High
+2	Automated follow-ups	High
+3	Lead discovery	Expansion
+3	Verified business database	Expansion
+
+USe this technology stack: /Users/sandeepreddym/Documents/Apps/Leadora/Tech.txt
+Create a separate folders for UI,Backend,database,deployment

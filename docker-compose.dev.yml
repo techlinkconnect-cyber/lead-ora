@@ -1,0 +1,12 @@
+# Local development database only:  docker compose -f docker-compose.dev.yml up -d
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: leadora
+      POSTGRES_USER: leadora
+      POSTGRES_PASSWORD: leadora
+    ports: ["5432:5432"]
+    volumes: [leadora_dev_pg:/var/lib/postgresql/data]
+volumes:
+  leadora_dev_pg:

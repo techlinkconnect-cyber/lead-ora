@@ -1,0 +1,133 @@
+For **LeadOra – Lead Generation and Lead Management SaaS**, I recommend the following technology stack. It keeps the MVP simple, cost-effective, and scalable as the product grows.
+
+## **1. Technology stack**
+
+| Layer              | Technology                  | Purpose                                 |
+| ------------------ | --------------------------- | --------------------------------------- |
+| Frontend           | React.js                    | User interface                          |
+| Language           | TypeScript                  | Type safety                             |
+| Build tool         | Vite                        | Frontend development and build          |
+| UI components      | Material UI (MUI)           | Forms, tables, dialogs, dashboards      |
+| Styling            | CSS / Tailwind CSS          | Custom styling                          |
+| Routing            | React Router                | Navigation                              |
+| API integration    | Axios                       | Backend API communication               |
+| Server state       | TanStack Query              | API data fetching and caching           |
+| Form handling      | React Hook Form             | Form management                         |
+| Validation         | Zod                         | Client-side validation                  |
+| Charts             | Recharts                    | Dashboard and analytics                 |
+| Backend            | Java 21                     | Backend development                     |
+| Backend framework  | Spring Boot                 | REST APIs and business logic            |
+| API security       | Spring Security             | Authentication and authorization        |
+| Authentication     | JWT / OAuth2                | Secure user sessions                    |
+| ORM                | Spring Data JPA / Hibernate | Database access                         |
+| Database           | PostgreSQL                  | Application data storage                |
+| Database migration | Flyway                      | Database schema versioning              |
+| API documentation  | Springdoc OpenAPI / Swagger | API documentation                       |
+| Build tool         | Maven                       | Backend dependency and build management |
+| Testing            | JUnit 5, Mockito            | Backend testing                         |
+
+## **2. Infrastructure and deployment**
+
+| Layer                   | Technology                        | Purpose                                |
+| ----------------------- | --------------------------------- | -------------------------------------- |
+| Cloud hosting           | Oracle Cloud Infrastructure (OCI) | Host the application                   |
+| Compute                 | OCI Ampere A1 VM (ARM64)          | Run application containers             |
+| Operating system        | Ubuntu Server                     | Server operating system                |
+| Containers              | Docker                            | Package frontend, backend and database |
+| Container orchestration | Docker Compose                    | Run MVP services                       |
+| Web server              | Nginx                             | Serve React and reverse-proxy APIs     |
+| Database hosting        | PostgreSQL on the VM initially    | Store application data                 |
+| SSL                     | Let's Encrypt                     | HTTPS certificates                     |
+| DNS                     | Cloudflare                        | Domain and DNS management              |
+| Source control          | Git                               | Version control                        |
+| Repository              | GitHub                            | Store source code and collaborate      |
+
+## **3. Future integrations**
+
+These are not required for the first MVP. Add them when the product needs them.
+
+| Technology / Service        | Purpose                               |
+| --------------------------- | ------------------------------------- |
+| OpenAI API                  | AI-powered lead scoring and summaries |
+| WhatsApp Business Cloud API | WhatsApp communication                |
+| Amazon SES                  | Email notifications                   |
+| Google Calendar API         | Follow-up scheduling                  |
+| Stripe                      | International payments                |
+| Razorpay                    | Indian payments                       |
+| Redis                       | Caching and background jobs           |
+
+## **4. Recommended project structure**
+
+Keep the frontend and backend separate inside one GitHub repository.
+
+```
+leadora/
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   └── utils/
+│   ├── public/
+│   └── package.json
+│
+├── backend/
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/
+│   │   │   └── resources/
+│   │   └── test/
+│   └── pom.xml
+│
+├── database/
+│   └── migrations/
+│
+├── deployment/
+│   ├── Dockerfile.frontend
+│   ├── Dockerfile.backend
+│   └── docker-compose.yml
+│
+└── README.md
+```
+
+## **5. What to build first**
+
+I recommend implementing these modules in this order:
+
+1. **Authentication:** Registration, login, logout and password reset.
+2. **Organization management:** Organizations, users, roles and permissions.
+3. **Lead management:** Create, view, update, delete and search leads.
+4. **Lead pipeline:** New, Contacted, Qualified, Converted and Lost.
+5. **Follow-up management:** Tasks, reminders and due dates.
+6. **Dashboard:** Lead counts, conversion rates and follow-up statistics.
+
+## **6. Final recommended stack**
+
+**Frontend**
+
+Selected
+
+# **React + TypeScript + Vite**
+
+**Backend**
+
+# **Java 21 + Spring Boot**
+
+**Database**
+
+# **PostgreSQL**
+
+**Deployment**
+
+# **OCI + Docker + Nginx**
+
+**Source control**
+
+# **GitHub**
+
+**My recommendation:** Don't introduce microservices, Kubernetes, Redis, or a separate Python service at this stage. Start with a modular Spring Boot monolith, one React application, and one PostgreSQL database. This is sufficient for a serious MVP and avoids unnecessary infrastructure costs.
+
+Next, I can prepare the **complete development roadmap with backend modules, database tables, REST API endpoints, and frontend screens** for LeadOra.
