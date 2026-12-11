@@ -41,17 +41,25 @@ cd frontend && npm install && npm run dev
 
 Open http://localhost:5173, choose **Create an account**, and a workspace is created with you as Admin.
 
-## Deploy (OCI Ampere A1 / Ubuntu)
+## Deploy (OCI low-memory VM)
 
+Build the artifacts on a workstation rather than on the 1 GiB OCI VM:
 ```bash
-cd deployment
-cp .env.example .env        # set DB_PASSWORD and JWT_SECRET
-docker compose up -d --build
+mvn -f backend/pom.xml -DskipTests package
+(cd frontend && npm install && npm run build)
 ```
 
-All images are multi-arch, so they build natively on ARM64. For HTTPS, issue a certificate with
-`certbot certonly --standalone -d YOUR_DOMAIN` (stop port 80 first), then use `nginx-ssl.conf.example` as `nginx.conf`.
-Open ports 80 and 443 in the OCI security list and the VM firewall. Point Cloudflare DNS at the VM.
+Transfer the backend JAR, `frontend/dist`, and deployment config files to the VM. On the VM, create
+`deployment/.env` from `.env.example` with the Neon credentials and a fresh JWT secret. Do not transfer
+`.env.local` or commit either secret file. Then run:
+```bash
+cd deployment
+docker compose -f docker-compose.yml -f docker-compose.oci.yml up -d --build
+```
+
+The OCI-specific Dockerfiles use those prebuilt artifacts and cap the Java heap for the small VM.
+The deployment binds the UI to `127.0.0.1:8080` on the VM. Keep public ingress closed until a domain
+and HTTPS certificate are configured; do not expose login over plain HTTP.
 
 ## API summary
 
