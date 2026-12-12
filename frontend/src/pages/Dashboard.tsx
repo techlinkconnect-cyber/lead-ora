@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import PageHeader from "../components/PageHeader";
 import FollowUpList from "../components/FollowUpList";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import { STAGES, money } from "../utils/format";
 import { SIGNAL } from "../theme";
@@ -17,6 +18,7 @@ function Stat({ label, value, color }: { label: string; value: string | number; 
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const dash = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard });
   const upcoming = useQuery({ queryKey: ["followups", "pending"], queryFn: () => api.followUps("pending") });
   const d = dash.data;
@@ -30,7 +32,7 @@ export default function Dashboard() {
         <Paper sx={{ display: "flex", flexWrap: "wrap", mb: 3 }}>
           <Stat label="Total leads" value={d.totalLeads} />
           <Stat label="Conversion rate" value={`${d.conversionRate}%`} />
-          <Stat label="Open pipeline" value={money(d.pipelineValue)} />
+          <Stat label="Open pipeline" value={money(d.pipelineValue, user?.currency)} />
           <Stat label="Due today" value={d.dueToday} />
           <Stat label="Overdue" value={d.overdueFollowUps} color={d.overdueFollowUps ? SIGNAL : undefined} />
         </Paper>

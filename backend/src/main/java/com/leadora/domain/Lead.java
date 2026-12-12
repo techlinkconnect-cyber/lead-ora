@@ -21,6 +21,25 @@ public class Lead {
     private String email;
     private String phone;
     private String source;
+    @Column(name = "source_url", length = 1000)
+    private String sourceUrl;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status", nullable = false)
+    private BusinessVerificationStatus verificationStatus = BusinessVerificationStatus.UNVERIFIED;
+    @Column(name = "verified_at")
+    private Instant verifiedAt;
+    @Column(name = "verified_by")
+    private UUID verifiedBy;
+    @Column(name = "verification_notes", columnDefinition = "text")
+    private String verificationNotes;
+    @Column(name = "email_opt_in", nullable = false)
+    private boolean emailOptIn;
+    @Column(name = "email_opt_in_at")
+    private Instant emailOptInAt;
+    @Column(name = "whatsapp_opt_in", nullable = false)
+    private boolean whatsappOptIn;
+    @Column(name = "whatsapp_opt_in_at")
+    private Instant whatsappOptInAt;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private LeadStatus status = LeadStatus.NEW;

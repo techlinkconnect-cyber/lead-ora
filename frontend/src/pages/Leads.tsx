@@ -9,14 +9,17 @@ import PageHeader from "../components/PageHeader";
 import StatusChip from "../components/StatusChip";
 import LeadFormDialog from "../components/LeadFormDialog";
 import ImportDialog from "../components/ImportDialog";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import { STAGES, dateOnly, money } from "../utils/format";
 
 export default function Leads() {
+  const { user } = useAuth();
   const nav = useNavigate();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(25);
   const [adding, setAdding] = useState(false);
@@ -25,8 +28,12 @@ export default function Leads() {
   useEffect(() => { const t = setTimeout(() => { setQ(search); setPage(0); }, 300); return () => clearTimeout(t); }, [search]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["leads", { q, status, page, size }],
-    queryFn: () => api.leads({ q: q || undefined, status: status || undefined, page, size }),
+    queryKey: ["leads", { q, status, verificationStatus, page, size }],
+    queryFn: () => api.leads({
+      q: q || undefined, status: status || undefined,
+      verificationStatus: verificationStatus ? verificationStatus as "UNVERIFIED" | "VERIFIED" | "NEEDS_REVIEW" : undefined,
+      page, size,
+    }),
   });
 
   return (
@@ -46,11 +53,18 @@ export default function Leads() {
             <MenuItem value="">All stages</MenuItem>
             {STAGES.map((s) => <MenuItem key={s.key} value={s.key}>{s.label}</MenuItem>)}
           </TextField>
+          <TextField select size="small" label="Business source" value={verificationStatus}
+            onChange={(e) => { setVerificationStatus(e.target.value); setPage(0); }} sx={{ minWidth: 180 }}>
+            <MenuItem value="">All verification states</MenuItem>
+            <MenuItem value="UNVERIFIED">Unverified</MenuItem>
+            <MenuItem value="NEEDS_REVIEW">Needs review</MenuItem>
+            <MenuItem value="VERIFIED">Verified</MenuItem>
+          </TextField>
         </Box>
         <TableContainer>
           <Table>
             <TableHead>
-              <TableRow><TableCell>Lead</TableCell><TableCell>Contact</TableCell><TableCell>Source</TableCell><TableCell>Stage</TableCell><TableCell align="right">Value</TableCell><TableCell>Added</TableCell></TableRow>
+              <TableRow><TableCell>Lead</TableCell><TableCell>Contact</TableCell><TableCell>Source</TableCell><TableCell>Verification</TableCell><TableCell>Stage</TableCell><TableCell align="right">Value</TableCell><TableCell>Added</TableCell></TableRow>
             </TableHead>
             <TableBody>
               {data?.items.map((l) => (
@@ -58,15 +72,16 @@ export default function Leads() {
                   <TableCell><Typography sx={{ fontWeight: 700 }}>{l.name}</Typography><Typography variant="body2" color="text.secondary">{l.company}</Typography></TableCell>
                   <TableCell><Typography variant="body2">{l.email}</Typography><Typography variant="body2" color="text.secondary">{l.phone}</Typography></TableCell>
                   <TableCell>{l.source}</TableCell>
+                  <TableCell>{l.verificationStatus}</TableCell>
                   <TableCell><StatusChip status={l.status} /></TableCell>
-                  <TableCell align="right">{money(l.value)}</TableCell>
-                  <TableCell>{dateOnly(l.createdAt)}</TableCell>
+                  <TableCell align="right">{money(l.value, user?.currency)}</TableCell>
+                  <TableCell>{dateOnly(l.createdAt, user?.timeZone)}</TableCell>
                 </TableRow>
               ))}
               {!isLoading && !data?.items.length && (
-                <TableRow><TableCell colSpan={6} sx={{ py: 6, textAlign: "center" }}>
-                  <Typography sx={{ fontWeight: 700 }}>{q || status ? "No leads match your filters" : "No leads yet"}</Typography>
-                  <Typography color="text.secondary">{q || status ? "Try a different search or stage." : "Add your first lead or import a CSV file."}</Typography>
+                <TableRow><TableCell colSpan={7} sx={{ py: 6, textAlign: "center" }}>
+                  <Typography sx={{ fontWeight: 700 }}>{q || status || verificationStatus ? "No leads match your filters" : "No leads yet"}</Typography>
+                  <Typography color="text.secondary">{q || status || verificationStatus ? "Try a different search or stage." : "Add your first lead or import a CSV file."}</Typography>
                 </TableCell></TableRow>
               )}
             </TableBody>

@@ -18,6 +18,12 @@ public class User {
     private String name;
     @Column(nullable = false, unique = true)
     private String email;
+    @Column(nullable = false, length = 3)
+    private String currency = "INR";
+    @Column(name = "time_zone", nullable = false, length = 100)
+    private String timeZone = "Asia/Kolkata";
+    @Column(name = "auth_version", nullable = false)
+    private int authVersion;
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
     @Enumerated(EnumType.STRING)

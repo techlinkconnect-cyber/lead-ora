@@ -5,10 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PageHeader from "../components/PageHeader";
 import { api, type Lead, type LeadStatus, type Page } from "../services/api";
 import { STAGES, money } from "../utils/format";
+import { useAuth } from "../hooks/useAuth";
 
 const KEY = ["leads", "board"];
 
 export default function Pipeline() {
+  const { user } = useAuth();
   const nav = useNavigate();
   const qc = useQueryClient();
   const [over, setOver] = useState<LeadStatus | null>(null);
@@ -45,13 +47,13 @@ export default function Pipeline() {
               onDragOver={(e) => { e.preventDefault(); setOver(s.key); }} onDragLeave={() => setOver(null)} onDrop={(e) => drop(e, s.key)}>
               <Box sx={{ borderTop: `4px solid ${s.color}`, bgcolor: "#fff", borderRadius: 1, px: 1.5, py: 1, mb: 1.5 }}>
                 <Typography sx={{ fontWeight: 800 }}>{s.label} <Box component="span" sx={{ color: "text.secondary", fontWeight: 600 }}>{items.length}</Box></Typography>
-                <Typography variant="caption" color="text.secondary">{money(total)}</Typography>
+                <Typography variant="caption" color="text.secondary">{money(total, user?.currency)}</Typography>
               </Box>
               {items.map((l) => (
                 <div key={l.id} className="card" draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)} onClick={() => nav(`/leads/${l.id}`)}>
                   <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{l.name}</Typography>
                   {l.company && <Typography variant="body2" color="text.secondary">{l.company}</Typography>}
-                  {l.value != null && <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>{money(l.value)}</Typography>}
+                  {l.value != null && <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>{money(l.value, user?.currency)}</Typography>}
                 </div>
               ))}
               {!items.length && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No leads in this stage</Typography>}

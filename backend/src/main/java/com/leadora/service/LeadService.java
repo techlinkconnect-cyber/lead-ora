@@ -2,12 +2,16 @@ package com.leadora.service;
 
 import com.leadora.domain.Lead;
 import com.leadora.domain.LeadStatus;
+import com.leadora.domain.BusinessVerificationStatus;
 import com.leadora.repo.LeadRepository;
 import com.leadora.web.ApiException;
 import com.leadora.web.Dtos.*;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.nio.charset.StandardCharsets;
+import java.net.URI;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,10 +34,13 @@ public class LeadService {
     public LeadService(LeadRepository leads) { this.leads = leads; }
 
     @Transactional(readOnly = true)
-    public PageDto<LeadDto> search(UUID org, String q, LeadStatus status, int page, int size) {
+    public PageDto<LeadDto> search(UUID org, String q, LeadStatus status, BusinessVerificationStatus verificationStatus, int page, int size) {
         Specification<Lead> spec = (r, query, cb) -> cb.equal(r.get("organizationId"), org);
         if (status != null) {
             spec = spec.and((r, query, cb) -> cb.equal(r.get("status"), status));
+        }
+        if (verificationStatus != null) {
+            spec = spec.and((r, query, cb) -> cb.equal(r.get("verificationStatus"), verificationStatus));
         }
         if (q != null && !q.isBlank()) {
             String like = "%" + q.trim().toLowerCase() + "%";
@@ -50,6 +57,9 @@ public class LeadService {
 
     @Transactional(readOnly = true)
     public LeadDto get(UUID org, UUID id) { return LeadDto.from(find(org, id)); }
+
+    @Transactional(readOnly = true)
+    public Lead getForScoring(UUID org, UUID id) { return find(org, id); }
 
     @Transactional
     public LeadDto create(UUID org, LeadRequest r) {
@@ -74,9 +84,28 @@ public class LeadService {
     }
 
     @Transactional
+    public LeadDto setVerification(UUID org, UUID id, UUID userId, BusinessVerificationStatus status, String notes) {
+        Lead lead = find(org, id);
+        if (status == BusinessVerificationStatus.VERIFIED) {
+            if (lead.getSourceUrl() == null || lead.getSourceUrl().isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Add a source URL before marking this business verified");
+            }
+            lead.setSourceUrl(validateSourceUrl(lead.getSourceUrl()));
+            lead.setVerifiedAt(Instant.now());
+            lead.setVerifiedBy(userId);
+        } else {
+            lead.setVerifiedAt(null);
+            lead.setVerifiedBy(null);
+        }
+        lead.setVerificationStatus(status);
+        lead.setVerificationNotes(blank(notes));
+        return LeadDto.from(leads.save(lead));
+    }
+
+    @Transactional
     public void delete(UUID org, UUID id) { leads.delete(find(org, id)); }
 
-    /** CSV columns: name (required), company, email, phone, source, value, status, notes. */
+    /** CSV columns: name (required), company, email, phone, source, source_url, value, status, notes. */
     @Transactional
     public ImportResult importCsv(UUID org, MultipartFile file) {
         String text;
@@ -106,6 +135,12 @@ public class LeadService {
             l.setEmail(cell(row, col, "email"));
             l.setPhone(cell(row, col, "phone"));
             l.setSource(cell(row, col, "source") != null ? cell(row, col, "source") : "CSV import");
+            try {
+                l.setSourceUrl(validateSourceUrl(cell(row, col, "source_url")));
+            } catch (ApiException e) {
+                errors.add("Row " + (i + 1) + ": source_url must be a valid HTTP or HTTPS URL");
+                continue;
+            }
             l.setNotes(cell(row, col, "notes"));
             String value = cell(row, col, "value");
             if (value != null) {
@@ -130,9 +165,41 @@ public class LeadService {
     private void apply(Lead l, LeadRequest r) {
         l.setName(r.name().trim());
         l.setCompany(blank(r.company()));
-        l.setEmail(blank(r.email()));
-        l.setPhone(blank(r.phone()));
+        String email = blank(r.email());
+        String phone = blank(r.phone());
+        boolean emailChanged = l.getId() != null && !Objects.equals(l.getEmail(), email);
+        boolean phoneChanged = l.getId() != null && !Objects.equals(l.getPhone(), phone);
+        if (emailChanged && Boolean.TRUE.equals(r.emailOptIn())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reconfirm email consent after changing the email address");
+        }
+        if (phoneChanged && Boolean.TRUE.equals(r.whatsappOptIn())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reconfirm WhatsApp consent after changing the phone number");
+        }
+        l.setEmail(email);
+        l.setPhone(phone);
         l.setSource(blank(r.source()));
+        String sourceUrl = validateSourceUrl(r.sourceUrl());
+        if (l.getId() != null && !Objects.equals(l.getSourceUrl(), sourceUrl)) {
+            l.setVerificationStatus(BusinessVerificationStatus.UNVERIFIED);
+            l.setVerifiedAt(null);
+            l.setVerifiedBy(null);
+            l.setVerificationNotes(null);
+        }
+        l.setSourceUrl(sourceUrl);
+        if (emailChanged) {
+            l.setEmailOptIn(false);
+            l.setEmailOptInAt(null);
+        } else if (r.emailOptIn() != null && r.emailOptIn() != l.isEmailOptIn()) {
+            l.setEmailOptIn(r.emailOptIn());
+            l.setEmailOptInAt(r.emailOptIn() ? Instant.now() : null);
+        }
+        if (phoneChanged) {
+            l.setWhatsappOptIn(false);
+            l.setWhatsappOptInAt(null);
+        } else if (r.whatsappOptIn() != null && r.whatsappOptIn() != l.isWhatsappOptIn()) {
+            l.setWhatsappOptIn(r.whatsappOptIn());
+            l.setWhatsappOptInAt(r.whatsappOptIn() ? Instant.now() : null);
+        }
         l.setValue(r.value());
         l.setNotes(blank(r.notes()));
         if (r.status() != null) l.setStatus(r.status());
@@ -144,4 +211,17 @@ public class LeadService {
     }
 
     private static String blank(String s) { return (s == null || s.isBlank()) ? null : s.trim(); }
+
+    private static String validateSourceUrl(String value) {
+        String url = blank(value);
+        if (url == null) return null;
+        try {
+            URI uri = URI.create(url);
+            if (("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost() != null) return url;
+        } catch (IllegalArgumentException ignored) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "The source URL must be a valid HTTP or HTTPS URL");
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "The source URL must be a valid HTTP or HTTPS URL");
+    }
 }

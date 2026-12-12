@@ -32,6 +32,7 @@ public class JwtService {
                 .subject(user.getId().toString())
                 .claim("org", user.getOrganizationId().toString())
                 .claim("role", user.getRole().name())
+                .claim("ver", user.getAuthVersion())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiry.toMillis()))
                 .signWith(key)
@@ -40,6 +41,8 @@ public class JwtService {
 
     public AuthUser parse(String token) {
         Claims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-        return new AuthUser(UUID.fromString(c.getSubject()), UUID.fromString(c.get("org", String.class)), c.get("role", String.class));
+        Integer version = c.get("ver", Integer.class);
+        return new AuthUser(UUID.fromString(c.getSubject()), UUID.fromString(c.get("org", String.class)),
+                c.get("role", String.class), version == null ? -1 : version);
     }
 }

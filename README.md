@@ -16,13 +16,13 @@ leadora/
 |---|---|---|
 | 1 | Lead capture and manual import (form + CSV) | Built |
 | 1 | Lead management dashboard | Built |
-| 1 | Follow-up reminders (tasks, due dates, overdue) | Built (in-app; no email/WhatsApp push yet) |
+| 1 | Follow-up reminders (tasks, due dates, overdue) | Built (in-app reminders) |
 | 1 | Sales pipeline (drag-and-drop board) | Built |
-| Foundation | Auth, organizations, roles (Admin/Member) | Built. Password reset not yet (needs email, Phase 2) |
-| 2 | WhatsApp and email integration | Not started |
-| 2 | AI lead scoring | Not started |
-| 2 | Automated follow-ups | Not started |
-| 3 | Lead discovery, verified business database | Not started |
+| Foundation | Auth, organizations, roles (Admin/Member), password reset | Built (password reset requires SMTP) |
+| 2 | WhatsApp and email integration | Built (manual sends, consent-gated) |
+| 2 | AI lead scoring | Built (explainable local scoring rules) |
+| 2 | Automated follow-ups | Built (in-app reminders; no automatic external sends) |
+| 3 | Lead discovery, verified business database | Built (authorized CSV/manual sources and verification workflow) |
 
 ## Run locally
 
@@ -40,6 +40,17 @@ cd frontend && npm install && npm run dev
 ```
 
 Open http://localhost:5173, choose **Create an account**, and a workspace is created with you as Admin.
+
+### Growth features
+
+- Lead priority is a deterministic, explainable local score based on stage, contact details, deal value, and source verification. It is not a predictive AI model and sends no lead data to an AI provider.
+- Import authorized business/lead records with `source` and optional `source_url`. Imported records start **Unverified**. A team member can mark a record verified only after adding an HTTP(S) source URL; changing that URL resets verification.
+- Set `SMTP_HOST`, `SMTP_FROM`, and optional SMTP credentials to enable manually triggered email. Set `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and `WHATSAPP_API_VERSION` to enable WhatsApp Cloud API delivery using an approved template with one body variable. The app requires channel-specific consent recorded on the lead before sending and stores delivery status, not message content.
+- Due follow-ups create one in-app notification for each organization member. This does not send email or WhatsApp messages automatically.
+- Password reset uses single-use links that expire after 30 minutes. Configure SMTP and `LEADORA_APP_URL` (the web app URL) before requesting a reset.
+- Currency and IANA time zone are user preferences in Settings. Deal values are displayed in the selected currency without conversion. The dashboard calculates “due today” in that user’s selected time zone.
+- On the V3 migration, existing sessions will need to sign in again; deleted users, demoted admins, and password-reset sessions are invalidated immediately.
+- The feature schemas are in `database/migrations/`; Flyway applies them. Point local development at a development database/Neon branch before starting a backend that will apply migrations; do not point a first run at production.
 
 ## Deploy (OCI low-memory VM)
 
@@ -65,15 +76,16 @@ and HTTPS certificate are configured; do not expose login over plain HTTP.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
-| Team | `GET /api/users`, `POST /api/users` (admin) |
-| Leads | `GET /api/leads?q=&status=&page=&size=`, `POST /api/leads`, `GET/PUT/DELETE /api/leads/{id}`, `PATCH /api/leads/{id}/status`, `POST /api/leads/import` (CSV), `GET /api/leads/{id}/follow-ups` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/password-reset/request`, `POST /api/auth/password-reset/confirm`, `PATCH /api/auth/preferences` |
+| Team | `GET /api/users`, `POST /api/users`, `PATCH /api/users/{id}`, `DELETE /api/users/{id}` (admin mutations) |
+| Leads | `GET /api/leads?q=&status=&verificationStatus=&page=&size=`, `POST /api/leads`, `GET/PUT/DELETE /api/leads/{id}`, `PATCH /api/leads/{id}/status`, `PATCH /api/leads/{id}/verification`, `GET /api/leads/{id}/score`, `POST /api/leads/import` (CSV), `GET /api/leads/{id}/follow-ups` |
 | Follow-ups | `GET /api/follow-ups?filter=pending\|overdue\|completed`, `POST /api/follow-ups`, `PATCH /api/follow-ups/{id}/complete`, `PATCH /api/follow-ups/{id}/reopen`, `DELETE /api/follow-ups/{id}` |
+| Messaging | `GET /api/messaging/config`, `GET /api/leads/{id}/messages`, `POST /api/leads/{id}/messages` (manual send; requires consent and provider configuration) |
+| Notifications | `GET /api/notifications`, `PATCH /api/notifications/{id}/read` |
 | Dashboard | `GET /api/dashboard` |
 
-CSV import columns: `name` (required), `company`, `email`, `phone`, `source`, `value`, `status`, `notes`.
+CSV import columns: `name` (required), `company`, `email`, `phone`, `source`, `source_url`, `value`, `status`, `notes`. Import never sets consent or marks a business verified.
 
 ## Notes
 
-- Currency is shown in INR (`frontend/src/utils/format.ts`); the "due today" window uses `LEADORA_TIMEZONE` (default Asia/Kolkata).
 - Set a strong `LEADORA_JWT_SECRET` in production. The default in `application.yml` is for local use only.

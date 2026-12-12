@@ -10,6 +10,10 @@ import LeadDetail from "./pages/LeadDetail";
 import Pipeline from "./pages/Pipeline";
 import FollowUps from "./pages/FollowUps";
 import Team from "./pages/Team";
+import Notifications from "./pages/Notifications";
+import Settings from "./pages/Settings";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 function Protected() {
   const { user, loading } = useAuth();
@@ -22,6 +26,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<Protected />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/leads" element={<Leads />} />
@@ -29,6 +35,8 @@ export default function App() {
         <Route path="/pipeline" element={<Pipeline />} />
         <Route path="/follow-ups" element={<FollowUps />} />
         <Route path="/team" element={<Team />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

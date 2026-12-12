@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type ImportResult } from "../services/api";
 import { errorMessage } from "../utils/format";
 
-const TEMPLATE = "name,company,email,phone,source,value,status,notes\nAsha Rao,Rao Textiles,asha@example.com,+91 98765 43210,Referral,150000,NEW,Met at trade fair\n";
+const TEMPLATE = "name,company,email,phone,source,source_url,value,status,notes\nAsha Rao,Rao Textiles,asha@example.com,+91 98765 43210,Referral,https://example.com/business-profile,150000,NEW,Met at trade fair\n";
 
 export default function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
@@ -27,7 +27,8 @@ export default function ImportDialog({ open, onClose }: { open: boolean; onClose
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography color="text.secondary">
-            Your file needs a <b>name</b> column. Optional columns: company, email, phone, source, value, status, notes.{" "}
+            Your file needs a <b>name</b> column. Optional columns: company, email, phone, source, source_url, value, status, notes.
+            Only import data you are authorized to use. Imported records remain unverified until reviewed and verified by a team member.{" "}
             <Link href={templateUrl} download="leadora-import-template.csv">Download a template</Link>
           </Typography>
           <Button variant="outlined" component="label">

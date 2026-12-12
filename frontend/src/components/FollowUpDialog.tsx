@@ -2,23 +2,31 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../services/api";
-import { errorMessage, toLocalInput } from "../utils/format";
+import { errorMessage, fromLocalInput, toLocalInput } from "../utils/format";
+import { useAuth } from "../hooks/useAuth";
 
-const tomorrow9 = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return toLocalInput(d); };
+const tomorrow9 = (timeZone: string) => {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+  return toLocalInput(new Date(Date.UTC(part("year"), part("month") - 1, part("day") + 1, 9)), "UTC");
+};
 
 export default function FollowUpDialog({ open, leadId, onClose }: { open: boolean; leadId?: string; onClose: () => void }) {
+  const { user } = useAuth();
+  const timeZone = user?.timeZone ?? "Asia/Kolkata";
   const qc = useQueryClient();
   const [lead, setLead] = useState(leadId ?? "");
   const [title, setTitle] = useState("");
-  const [due, setDue] = useState(tomorrow9());
+  const [due, setDue] = useState(tomorrow9(timeZone));
   const [error, setError] = useState("");
 
   const leads = useQuery({ queryKey: ["leads", "picker"], queryFn: () => api.leads({ size: 500 }), enabled: open && !leadId });
 
-  useEffect(() => { if (open) { setLead(leadId ?? ""); setTitle(""); setDue(tomorrow9()); setError(""); } }, [open, leadId]);
+  useEffect(() => { if (open) { setLead(leadId ?? ""); setTitle(""); setDue(tomorrow9(timeZone)); setError(""); } }, [open, leadId, timeZone]);
 
   const save = useMutation({
-    mutationFn: () => api.createFollowUp({ leadId: lead, title, dueAt: new Date(due).toISOString() }),
+    mutationFn: () => api.createFollowUp({ leadId: lead, title, dueAt: fromLocalInput(due, timeZone) }),
     onSuccess: () => { qc.invalidateQueries(); onClose(); },
     onError: (e) => setError(errorMessage(e)),
   });

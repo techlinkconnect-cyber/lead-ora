@@ -1,9 +1,11 @@
 package com.leadora.web;
 
 import com.leadora.domain.LeadStatus;
+import com.leadora.domain.BusinessVerificationStatus;
 import com.leadora.security.AuthUser;
 import com.leadora.service.FollowUpService;
 import com.leadora.service.LeadService;
+import com.leadora.service.LeadScorer;
 import com.leadora.web.Dtos.*;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -18,16 +20,22 @@ import org.springframework.web.multipart.MultipartFile;
 public class LeadController {
     private final LeadService leads;
     private final FollowUpService followUps;
+    private final LeadScorer scorer;
 
-    public LeadController(LeadService leads, FollowUpService followUps) { this.leads = leads; this.followUps = followUps; }
+    public LeadController(LeadService leads, FollowUpService followUps, LeadScorer scorer) {
+        this.leads = leads;
+        this.followUps = followUps;
+        this.scorer = scorer;
+    }
 
     @GetMapping
     public PageDto<LeadDto> search(@AuthenticationPrincipal AuthUser u,
                                    @RequestParam(required = false) String q,
                                    @RequestParam(required = false) LeadStatus status,
+                                   @RequestParam(required = false) BusinessVerificationStatus verificationStatus,
                                    @RequestParam(defaultValue = "0") int page,
                                    @RequestParam(defaultValue = "25") int size) {
-        return leads.search(u.organizationId(), q, status, page, size);
+        return leads.search(u.organizationId(), q, status, verificationStatus, page, size);
     }
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
@@ -51,6 +59,16 @@ public class LeadController {
     @PatchMapping("/{id}/status")
     public LeadDto status(@AuthenticationPrincipal AuthUser u, @PathVariable UUID id, @Valid @RequestBody StatusRequest r) {
         return leads.updateStatus(u.organizationId(), id, r.status());
+    }
+
+    @PatchMapping("/{id}/verification")
+    public LeadDto verify(@AuthenticationPrincipal AuthUser u, @PathVariable UUID id, @Valid @RequestBody VerificationRequest r) {
+        return leads.setVerification(u.organizationId(), id, u.userId(), r.status(), r.notes());
+    }
+
+    @GetMapping("/{id}/score")
+    public LeadScoreDto score(@AuthenticationPrincipal AuthUser u, @PathVariable UUID id) {
+        return scorer.score(leads.getForScoring(u.organizationId(), id));
     }
 
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)

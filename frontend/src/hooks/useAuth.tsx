@@ -6,6 +6,7 @@ interface AuthState {
   organization: string;
   loading: boolean;
   signIn: (r: AuthResponse) => void;
+  updateUser: (user: User) => void;
   signOut: () => void;
 }
 
@@ -30,12 +31,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOrganization(r.organizationName);
   }, []);
 
+  const updateUser = useCallback((nextUser: User) => setUser(nextUser), []);
+
   const signOut = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, organization, loading, signIn, signOut }), [user, organization, loading, signIn, signOut]);
+  const value = useMemo(() => ({ user, organization, loading, signIn, updateUser, signOut }),
+    [user, organization, loading, signIn, updateUser, signOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

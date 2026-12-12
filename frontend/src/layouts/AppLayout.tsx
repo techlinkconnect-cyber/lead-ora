@@ -8,14 +8,21 @@ import EventIcon from "@mui/icons-material/EventAvailableOutlined";
 import GroupsIcon from "@mui/icons-material/GroupsOutlined";
 import LogoutIcon from "@mui/icons-material/LogoutOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
+import NotificationsIcon from "@mui/icons-material/NotificationsOutlined";
+import SettingsIcon from "@mui/icons-material/SettingsOutlined";
+import { Badge } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../hooks/useAuth";
 import { INK } from "../theme";
+import { api } from "../services/api";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: <DashboardIcon /> },
   { to: "/leads", label: "Leads", icon: <PeopleIcon /> },
   { to: "/pipeline", label: "Pipeline", icon: <ViewKanbanIcon /> },
   { to: "/follow-ups", label: "Follow-ups", icon: <EventIcon /> },
+  { to: "/notifications", label: "Notifications", icon: <NotificationsIcon /> },
+  { to: "/settings", label: "Settings", icon: <SettingsIcon /> },
   { to: "/team", label: "Team", icon: <GroupsIcon /> },
 ];
 const WIDTH = 232;
@@ -25,6 +32,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   const wide = useMediaQuery("(min-width:900px)");
   const [open, setOpen] = useState(false);
+  const notifications = useQuery({ queryKey: ["notifications"], queryFn: api.notifications, refetchInterval: 30000 });
+  const unreadCount = (notifications.data ?? []).filter((item) => !item.readAt).length;
 
   const menu = (
     <Box sx={{ bgcolor: INK, color: "#fff", height: "100%", display: "flex", flexDirection: "column", width: WIDTH }}>
@@ -40,7 +49,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             key={n.to} component={NavLink} to={n.to} end={n.to === "/"} onClick={() => setOpen(false)}
             sx={{ borderRadius: 1.5, mb: 0.5, color: "#B9C9CD", "&.active": { bgcolor: "rgba(61,214,181,.14)", color: "#fff" }, "&:hover": { bgcolor: "rgba(255,255,255,.06)" } }}
           >
-            <ListItemIcon sx={{ color: "inherit", minWidth: 38 }}>{n.icon}</ListItemIcon>
+            <ListItemIcon sx={{ color: "inherit", minWidth: 38 }}>
+              {n.to === "/notifications" ? (
+                <Badge badgeContent={unreadCount} color="error" max={99}>{n.icon}</Badge>
+              ) : n.icon}
+            </ListItemIcon>
             <ListItemText primary={n.label} primaryTypographyProps={{ fontWeight: 600, fontSize: 14 }} />
           </ListItemButton>
         ))}

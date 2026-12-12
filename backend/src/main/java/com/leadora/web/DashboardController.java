@@ -16,5 +16,7 @@ public class DashboardController {
     public DashboardController(DashboardService service) { this.service = service; }
 
     @GetMapping
-    public DashboardDto summary(@AuthenticationPrincipal AuthUser u) { return service.summary(u.organizationId()); }
+    public DashboardDto summary(@AuthenticationPrincipal AuthUser u) {
+        return service.summary(u.organizationId(), u.userId());
+    }
 }

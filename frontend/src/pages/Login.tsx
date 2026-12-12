@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link as RouterLink, Navigate, useNavigate } from "react-router-dom";
+import { Link as RouterLink, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from "@mui/material";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
@@ -9,6 +9,7 @@ import { INK } from "../theme";
 export default function Login() {
   const { user, signIn } = useAuth();
   const nav = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -42,10 +43,14 @@ export default function Login() {
         <Paper component="form" onSubmit={submit} sx={{ p: 4, width: "100%", maxWidth: 400 }}>
           <Stack spacing={2.5}>
             <Typography variant="h5">Sign in</Typography>
+            {location.state?.passwordReset && <Alert severity="success">Password updated. Sign in with your new password.</Alert>}
             {error && <Alert severity="error">{error}</Alert>}
             <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
             <TextField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             <Button type="submit" variant="contained" size="large" disabled={busy}>Sign in</Button>
+            <Link component={RouterLink} to="/forgot-password" underline="hover" sx={{ alignSelf: "flex-end", fontSize: 14 }}>
+              Forgot password?
+            </Link>
             <Typography color="text.secondary">New to LeadOra? <Link component={RouterLink} to="/register">Create an account</Link></Typography>
           </Stack>
         </Paper>

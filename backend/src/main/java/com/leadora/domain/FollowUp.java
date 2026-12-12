@@ -26,4 +26,6 @@ public class FollowUp {
     private Instant completedAt;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
+    @Column(name = "reminder_dispatched_at")
+    private Instant reminderDispatchedAt;
 }
