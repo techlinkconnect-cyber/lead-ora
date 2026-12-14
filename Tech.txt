@@ -131,3 +131,9 @@ Selected
 **My recommendation:** Don't introduce microservices, Kubernetes, Redis, or a separate Python service at this stage. Start with a modular Spring Boot monolith, one React application, and one PostgreSQL database. This is sufficient for a serious MVP and avoids unnecessary infrastructure costs.
 
 Next, I can prepare the **complete development roadmap with backend modules, database tables, REST API endpoints, and frontend screens** for LeadOra.
+
+Cloud : https://www.ovhcloud.com/en-in/vps/vps-india/?utm_source=chatgpt.com
+
+Or 
+
+https://xenaxcloud.com/vps-server/#vps-pricing

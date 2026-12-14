@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Typography } from "@mui/material";
+import { Alert, Box, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PageHeader from "../components/PageHeader";
+import LoadingIndicator from "../components/LoadingIndicator";
 import { api, type Lead, type LeadStatus, type Page } from "../services/api";
 import { STAGES, money } from "../utils/format";
 import { useAuth } from "../hooks/useAuth";
@@ -14,7 +15,7 @@ export default function Pipeline() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const [over, setOver] = useState<LeadStatus | null>(null);
-  const { data } = useQuery({ queryKey: KEY, queryFn: () => api.leads({ size: 500 }) });
+  const { data, isLoading, isError } = useQuery({ queryKey: KEY, queryFn: () => api.leads({ size: 500 }) });
 
   const move = useMutation({
     mutationFn: ({ id, status }: { id: string; status: LeadStatus }) => api.setStatus(id, status),
@@ -38,7 +39,7 @@ export default function Pipeline() {
   return (
     <>
       <PageHeader title="Pipeline" subtitle="Drag a lead to move it to the next stage" />
-      <div className="board">
+      {isLoading ? <LoadingIndicator /> : isError ? <Alert severity="error">Could not load the pipeline.</Alert> : <div className="board">
         {STAGES.map((s) => {
           const items = (data?.items ?? []).filter((l) => l.status === s.key);
           const total = items.reduce((sum, l) => sum + (l.value ?? 0), 0);
@@ -60,7 +61,7 @@ export default function Pipeline() {
             </div>
           );
         })}
-      </div>
+      </div>}
     </>
   );
 }

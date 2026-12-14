@@ -11,6 +11,7 @@ import LeadFormDialog from "../components/LeadFormDialog";
 import FollowUpDialog from "../components/FollowUpDialog";
 import FollowUpList from "../components/FollowUpList";
 import MessageDialog from "../components/MessageDialog";
+import LoadingIndicator from "../components/LoadingIndicator";
 import { useAuth } from "../hooks/useAuth";
 import { api, type BusinessVerificationStatus, type LeadStatus } from "../services/api";
 import { STAGES, dateOnly, errorMessage, money } from "../utils/format";
@@ -47,7 +48,7 @@ export default function LeadDetail() {
   const l = lead.data;
   useEffect(() => { setVerificationNotes(l?.verificationNotes ?? ""); }, [l?.verificationNotes]);
   if (lead.isError) return <Typography>This lead no longer exists. <Link component={RouterLink} to="/leads">Back to leads</Link></Typography>;
-  if (!l) return null;
+  if (!l) return <LoadingIndicator />;
 
   return (
     <>
@@ -80,9 +81,6 @@ export default function LeadDetail() {
             </TextField>
             {verification.isError && <Alert severity="error">{errorMessage(verification.error)}</Alert>}
           </Stack>
-          <Field label="Messaging consent">
-            Email: {l.emailOptIn ? "confirmed" : "not confirmed"} · WhatsApp: {l.whatsappOptIn ? "confirmed" : "not confirmed"}
-          </Field>
           <Field label="Deal value">{l.value != null ? money(l.value, user?.currency) : null}</Field>
           <Field label="Added">{dateOnly(l.createdAt, user?.timeZone)}</Field>
           <Field label="Notes">{l.notes}</Field>
@@ -92,11 +90,13 @@ export default function LeadDetail() {
             <Typography variant="h6">Follow-ups</Typography>
             <Button startIcon={<AddIcon />} onClick={() => setAdding(true)}>Add follow-up</Button>
           </Box>
-          <FollowUpList items={fups.data ?? []} showLead={false} empty="No follow-ups yet. Add the next step for this lead." />
+          {fups.isLoading ? <LoadingIndicator /> : fups.isError
+            ? <Alert severity="error">Could not load follow-ups.</Alert>
+            : <FollowUpList items={fups.data ?? []} showLead={false} empty="No follow-ups yet. Add the next step for this lead." />}
         </Paper>
         <Paper sx={{ p: 3 }}>
           <Typography variant="h6" sx={{ mb: 1 }}>Lead priority</Typography>
-          {score.data ? (
+          {score.isLoading ? <LoadingIndicator /> : score.data ? (
             <>
               <Typography sx={{ fontSize: 28, fontWeight: 800 }}>{score.data.score}/100 · {score.data.category}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>{score.data.explanation}</Typography>

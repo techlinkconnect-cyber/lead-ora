@@ -19,9 +19,9 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
     @Column(nullable = false, length = 3)
-    private String currency = "INR";
+    private String currency = "USD";
     @Column(name = "time_zone", nullable = false, length = 100)
-    private String timeZone = "Asia/Kolkata";
+    private String timeZone = "America/New_York";
     @Column(name = "auth_version", nullable = false)
     private int authVersion;
     @Column(name = "password_hash", nullable = false)

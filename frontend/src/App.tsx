@@ -14,6 +14,8 @@ import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import Support from "./pages/Support";
+import PlatformAdmins from "./pages/PlatformAdmins";
 
 function Protected() {
   const { user, loading } = useAuth();
@@ -37,6 +39,8 @@ export default function App() {
         <Route path="/team" element={<Team />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/support" element={<Support />} />
+        <Route path="/platform-admins" element={<PlatformAdmins />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

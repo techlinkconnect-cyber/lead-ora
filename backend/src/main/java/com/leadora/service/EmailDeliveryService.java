@@ -2,6 +2,7 @@ package com.leadora.service;
 
 import jakarta.mail.MessagingException;
 import org.springframework.core.env.Environment;
+import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -16,7 +17,7 @@ public class EmailDeliveryService {
     }
 
     public boolean isConfigured() {
-        return has("SMTP_HOST") && has("SMTP_FROM");
+        return has("SMTP_HOST") && has("SMTP_FROM") && (!has("SMTP_USERNAME") || has("SMTP_PASSWORD"));
     }
 
     public void send(String recipient, String subject, String body) {
@@ -25,7 +26,7 @@ public class EmailDeliveryService {
         sender.setHost(environment.getRequiredProperty("SMTP_HOST"));
         sender.setPort(environment.getProperty("SMTP_PORT", Integer.class, 587));
         sender.setUsername(environment.getProperty("SMTP_USERNAME", ""));
-        sender.setPassword(environment.getProperty("SMTP_PASSWORD", ""));
+        sender.setPassword(normalizePassword(sender.getHost(), environment.getProperty("SMTP_PASSWORD", "")));
         sender.getJavaMailProperties().put("mail.smtp.auth", has("SMTP_USERNAME"));
         sender.getJavaMailProperties().put("mail.smtp.starttls.enable",
                 environment.getProperty("SMTP_STARTTLS", Boolean.class, true));
@@ -38,6 +39,8 @@ public class EmailDeliveryService {
             helper.setSubject(subject);
             helper.setText(body, false);
             sender.send(mime);
+        } catch (MailAuthenticationException e) {
+            throw new MessagingProviderException("EMAIL_AUTHENTICATION_FAILED", e);
         } catch (MessagingException | MailException e) {
             throw new MessagingProviderException("EMAIL_DELIVERY_FAILED", e);
         }
@@ -46,5 +49,12 @@ public class EmailDeliveryService {
     private boolean has(String property) {
         String value = environment.getProperty(property);
         return value != null && !value.isBlank();
+    }
+
+    static String normalizePassword(String host, String password) {
+        if ("smtp.gmail.com".equalsIgnoreCase(host) && password.matches("[a-zA-Z]{4}(?:\\s+[a-zA-Z]{4}){3}")) {
+            return password.replaceAll("\\s+", "");
+        }
+        return password;
     }
 }

@@ -10,13 +10,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.leadora.domain.PasswordResetToken;
+import com.leadora.domain.Organization;
 import com.leadora.domain.Role;
 import com.leadora.domain.User;
 import com.leadora.repo.OrganizationRepository;
 import com.leadora.repo.PasswordResetTokenRepository;
 import com.leadora.repo.UserRepository;
 import com.leadora.security.JwtService;
+import com.leadora.security.PlatformAdminAccess;
 import com.leadora.web.ApiException;
+import com.leadora.web.Dtos.RegisterRequest;
+import com.leadora.web.Dtos.UpdateOrganizationRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -36,6 +41,7 @@ class AuthServiceTest {
             new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
     private final JwtService jwt = new JwtService("test-secret-that-is-at-least-thirty-two-characters", 720);
     @Mock private PasswordResetTokenRepository resetTokens;
+    @Mock private ApplicationEventPublisher events;
     private RecordingEmailDeliveryService emailDelivery;
 
     private AuthService service;
@@ -44,7 +50,7 @@ class AuthServiceTest {
     void setUp() {
         emailDelivery = new RecordingEmailDeliveryService();
         service = new AuthService(users, organizations, encoder, jwt, resetTokens, emailDelivery,
-                "https://app.example.test");
+                "https://app.example.test", new PlatformAdminAccess(""), events);
     }
 
     @Test
@@ -99,6 +105,98 @@ class AuthServiceTest {
 
         assertThrows(ApiException.class, () -> service.confirmPasswordReset("invalid-token", "new-password"));
 
+        verify(users, never()).save(any(User.class));
+    }
+
+    @Test
+    void registrationCreatesASeparateOrganizationForEachCompany() {
+        when(organizations.save(any(Organization.class))).thenAnswer(call -> {
+            Organization organization = call.getArgument(0);
+            organization.setId(UUID.randomUUID());
+            return organization;
+        });
+        when(users.save(any(User.class))).thenAnswer(call -> {
+            User user = call.getArgument(0);
+            user.setId(UUID.randomUUID());
+            return user;
+        });
+
+        var first = service.register(new RegisterRequest("First company", "First", "first@example.test", "password1", null, null));
+        var second = service.register(new RegisterRequest("Second company", "Second", "second@example.test", "password2", null, null));
+
+        assertEquals("First company", first.organizationName());
+        assertEquals("Second company", second.organizationName());
+        assertEquals("USD", first.user().currency());
+        assertEquals("America/New_York", first.user().timeZone());
+        assertNotEquals(jwt.parse(first.token()).organizationId(), jwt.parse(second.token()).organizationId());
+        verify(events).publishEvent(new CompanyRegisteredEvent(jwt.parse(first.token()).organizationId(),
+                "First company", "First", "first@example.test"));
+    }
+
+    @Test
+    void updatesOnlyTheRequestedOrganizationAndTrimsItsName() {
+        UUID orgId = UUID.randomUUID();
+        Organization organization = new Organization();
+        organization.setId(orgId);
+        organization.setName("Old name");
+        when(organizations.findById(orgId)).thenReturn(Optional.of(organization));
+        when(organizations.save(organization)).thenReturn(organization);
+
+        var result = service.updateOrganization(orgId, new UpdateOrganizationRequest("  New name  "));
+
+        assertEquals("New name", result.name());
+        assertEquals("New name", organization.getName());
+        verify(organizations).save(organization);
+    }
+
+    @Test
+    void rejectsUpdateWhenOrganizationDoesNotExist() {
+        UUID orgId = UUID.randomUUID();
+        when(organizations.findById(orgId)).thenReturn(Optional.empty());
+
+        assertThrows(ApiException.class, () -> service.updateOrganization(orgId, new UpdateOrganizationRequest("Name")));
+        verify(organizations, never()).save(any(Organization.class));
+    }
+
+    @Test
+    void suggestsCurrencyFromBrowserRegion() {
+        assertEquals("INR", service.currencyForRegion("IN"));
+        assertEquals("USD", service.currencyForRegion("us"));
+        assertEquals("EUR", service.currencyForRegion("DE"));
+        assertThrows(ApiException.class, () -> service.currencyForRegion("ZZ"));
+        assertThrows(ApiException.class, () -> service.currencyForRegion("invalid"));
+    }
+
+    @Test
+    void registrationSavesSelectedRegionalPreferences() {
+        when(organizations.save(any(Organization.class))).thenAnswer(call -> {
+            Organization organization = call.getArgument(0);
+            organization.setId(UUID.randomUUID());
+            return organization;
+        });
+        when(users.save(any(User.class))).thenAnswer(call -> {
+            User user = call.getArgument(0);
+            user.setId(UUID.randomUUID());
+            return user;
+        });
+
+        var result = service.register(new RegisterRequest(
+                "Company", "Owner", "owner@example.test", "password1", "inr", "Asia/Kolkata"));
+
+        assertEquals("INR", result.user().currency());
+        assertEquals("Asia/Kolkata", result.user().timeZone());
+    }
+
+    @Test
+    void registrationRejectsIncompleteOrInvalidPreferences() {
+        when(organizations.save(any(Organization.class))).thenAnswer(call -> call.getArgument(0));
+
+        assertThrows(ApiException.class, () -> service.register(new RegisterRequest(
+                "Company", "Owner", "owner@example.test", "password1", "INR", null)));
+        assertThrows(ApiException.class, () -> service.register(new RegisterRequest(
+                "Company", "Owner", "owner@example.test", "password1", "XYZ", "Asia/Kolkata")));
+        assertThrows(ApiException.class, () -> service.register(new RegisterRequest(
+                "Company", "Owner", "owner@example.test", "password1", "INR", "Not/AZone")));
         verify(users, never()).save(any(User.class));
     }
 

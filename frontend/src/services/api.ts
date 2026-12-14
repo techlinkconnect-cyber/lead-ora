@@ -6,7 +6,8 @@ export type BusinessVerificationStatus = "UNVERIFIED" | "VERIFIED" | "NEEDS_REVI
 export interface User {
   id: string; name: string; email: string; role: "ADMIN" | "MEMBER"; currency: string; timeZone: string;
 }
-export interface AuthResponse { token: string | null; user: User; organizationName: string }
+export interface AuthResponse { token: string | null; user: User; organizationName: string; platformAdmin: boolean }
+export interface PlatformAdmin { name: string; email: string; company: string; role: string }
 export interface Lead {
   id: string; name: string; company?: string; email?: string; phone?: string; source?: string;
   sourceUrl?: string; verificationStatus: BusinessVerificationStatus; verifiedAt?: string; verifiedBy?: string;
@@ -51,7 +52,7 @@ http.interceptors.response.use(
   (r) => r,
   (error) => {
     const url: string = error.config?.url ?? "";
-    if (error.response?.status === 401 && !url.startsWith("/auth/login")) {
+    if (error.response?.status === 401 && !url.startsWith("/auth/login") && !url.startsWith("/auth/region-currency")) {
       localStorage.removeItem(TOKEN_KEY);
       if (location.pathname !== "/login") location.assign("/login");
     }
@@ -66,10 +67,17 @@ export const api = {
     http.post<{ message: string }>("/auth/password-reset/confirm", { token, password }).then((r) => r.data),
   updatePreferences: (b: { currency: string; timeZone: string }) =>
     http.patch<User>("/auth/preferences", b).then((r) => r.data),
-  register: (b: { organizationName: string; name: string; email: string; password: string }) =>
+  regionCurrency: (region: string) =>
+    http.get<{ currency: string }>("/auth/region-currency", { params: { region } }).then((r) => r.data),
+  register: (b: { organizationName: string; name: string; email: string; password: string; currency: string; timeZone: string }) =>
     http.post<AuthResponse>("/auth/register", b).then((r) => r.data),
   me: () => http.get<AuthResponse>("/auth/me").then((r) => r.data),
+  sendSupportRequest: (b: { subject: string; message: string }) => http.post<void>("/support", b),
+  platformAdmins: (page: number, size: number) =>
+    http.get<Page<PlatformAdmin>>("/platform/admins", { params: { page, size } }).then((r) => r.data),
 
+  updateOrganization: (name: string) =>
+    http.patch<{ name: string }>("/organization", { name }).then((r) => r.data),
   team: () => http.get<User[]>("/users").then((r) => r.data),
   addMember: (b: { name: string; email: string; password: string; role: string }) =>
     http.post<User>("/users", b).then((r) => r.data),

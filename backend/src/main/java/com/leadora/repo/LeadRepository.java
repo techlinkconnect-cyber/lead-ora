@@ -4,6 +4,7 @@ import com.leadora.domain.Lead;
 import com.leadora.domain.LeadStatus;
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface LeadRepository extends JpaRepository<Lead, UUID>, JpaSpecificationExecutor<Lead> {
     Optional<Lead> findByIdAndOrganizationId(UUID id, UUID organizationId);
+    List<Lead> findByOrganizationIdAndIdIn(UUID organizationId, Collection<UUID> ids);
     long countByOrganizationId(UUID organizationId);
     long countByOrganizationIdAndStatus(UUID organizationId, LeadStatus status);
 

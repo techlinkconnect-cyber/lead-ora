@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Lead, type LeadStatus } from "../services/api";
 import { STAGES, errorMessage } from "../utils/format";
 import { useAuth } from "../hooks/useAuth";
+
+const isValidSourceUrl = (value: string) => {
+  if (!value) return true;
+  try {
+    const url = new URL(/^www\./i.test(value) ? `https://${value}` : value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter a name"),
@@ -14,9 +24,7 @@ const schema = z.object({
   email: z.string().email("Enter a valid email").or(z.literal("")),
   phone: z.string().optional(),
   source: z.string().optional(),
-  sourceUrl: z.string().url("Enter a valid source URL").or(z.literal("")),
-  emailOptIn: z.boolean(),
-  whatsappOptIn: z.boolean(),
+  sourceUrl: z.string().trim().refine(isValidSourceUrl, "Enter a valid HTTP, HTTPS, or www URL"),
   value: z.string().refine((v) => v === "" || !Number.isNaN(Number(v)), "Enter a number"),
   status: z.string(),
   notes: z.string().optional(),
@@ -25,21 +33,21 @@ type Form = z.infer<typeof schema>;
 
 const empty: Form = {
   name: "", company: "", email: "", phone: "", source: "", sourceUrl: "",
-  emailOptIn: false, whatsappOptIn: false, value: "", status: "NEW", notes: "",
+  value: "", status: "NEW", notes: "",
 };
 
 export default function LeadFormDialog({ open, lead, onClose }: { open: boolean; lead?: Lead | null; onClose: () => void }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [error, setError] = useState("");
-  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: empty });
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: empty });
 
   useEffect(() => {
     if (!open) return;
     setError("");
     reset(lead ? {
       name: lead.name, company: lead.company ?? "", email: lead.email ?? "", phone: lead.phone ?? "", source: lead.source ?? "",
-      sourceUrl: lead.sourceUrl ?? "", emailOptIn: lead.emailOptIn, whatsappOptIn: lead.whatsappOptIn,
+      sourceUrl: lead.sourceUrl ?? "",
       value: lead.value != null ? String(lead.value) : "", status: lead.status, notes: lead.notes ?? "",
     } : empty);
   }, [open, lead, reset]);
@@ -70,18 +78,9 @@ export default function LeadFormDialog({ open, lead, onClose }: { open: boolean;
               <TextField label="Phone" fullWidth {...register("phone")} />
             </Stack>
             <TextField label="Source URL" placeholder="https://example.com/business-profile" {...register("sourceUrl")}
-              error={!!errors.sourceUrl} helperText={errors.sourceUrl?.message ?? "Keep the source for review and verification."} />
-            <Typography variant="body2" color="text.secondary">
-              Confirm consent only when the contact has explicitly agreed to receive that type of message.
-            </Typography>
-            <Stack direction={{ xs: "column", sm: "row" }}>
-              <Controller name="emailOptIn" control={control} render={({ field }) =>
-                <FormControlLabel control={<Checkbox checked={field.value} onChange={field.onChange} />} label="Email consent confirmed" />} />
-              <Controller name="whatsappOptIn" control={control} render={({ field }) =>
-                <FormControlLabel control={<Checkbox checked={field.value} onChange={field.onChange} />} label="WhatsApp consent confirmed" />} />
-            </Stack>
+              error={!!errors.sourceUrl} helperText={errors.sourceUrl?.message ?? "Enter an HTTP(S) or www address for review and verification."} />
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField label={`Deal value (${user?.currency ?? "INR"})`} fullWidth {...register("value")}
+              <TextField label={`Deal value (${user?.currency ?? "USD"})`} fullWidth {...register("value")}
                 error={!!errors.value} helperText={errors.value?.message ?? "Entered and displayed in your account currency."} />
               <TextField select label="Stage" fullWidth defaultValue={lead?.status ?? "NEW"} {...register("status")}>
                 {STAGES.map((s) => <MenuItem key={s.key} value={s.key}>{s.label}</MenuItem>)}

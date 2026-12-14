@@ -51,7 +51,7 @@ public class LeadService {
                     cb.like(cb.lower(r.<String>get("phone")), like)));
         }
         Page<Lead> p = leads.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 500),
-                Sort.by(Sort.Direction.DESC, "createdAt")));
+                Sort.by(Sort.Direction.DESC, "createdAt", "id")));
         return new PageDto<>(p.getContent().stream().map(LeadDto::from).toList(), p.getTotalElements(), p.getNumber(), p.getSize());
     }
 
@@ -138,7 +138,7 @@ public class LeadService {
             try {
                 l.setSourceUrl(validateSourceUrl(cell(row, col, "source_url")));
             } catch (ApiException e) {
-                errors.add("Row " + (i + 1) + ": source_url must be a valid HTTP or HTTPS URL");
+                errors.add("Row " + (i + 1) + ": source_url must be a valid HTTP, HTTPS, or www URL");
                 continue;
             }
             l.setNotes(cell(row, col, "notes"));
@@ -215,13 +215,14 @@ public class LeadService {
     private static String validateSourceUrl(String value) {
         String url = blank(value);
         if (url == null) return null;
+        if (url.regionMatches(true, 0, "www.", 0, 4)) url = "https://" + url;
         try {
             URI uri = URI.create(url);
             if (("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
                     && uri.getHost() != null) return url;
         } catch (IllegalArgumentException ignored) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "The source URL must be a valid HTTP or HTTPS URL");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "The source URL must be a valid HTTP, HTTPS, or www URL");
         }
-        throw new ApiException(HttpStatus.BAD_REQUEST, "The source URL must be a valid HTTP or HTTPS URL");
+        throw new ApiException(HttpStatus.BAD_REQUEST, "The source URL must be a valid HTTP, HTTPS, or www URL");
     }
 }

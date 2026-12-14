@@ -1,0 +1,2 @@
+ALTER TABLE users ALTER COLUMN currency SET DEFAULT 'USD';
+ALTER TABLE users ALTER COLUMN time_zone SET DEFAULT 'America/New_York';

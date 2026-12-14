@@ -1,9 +1,17 @@
 import { useState } from "react";
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Lead } from "../services/api";
 import { dateTime, errorMessage } from "../utils/format";
 import { useAuth } from "../hooks/useAuth";
+import LoadingIndicator from "./LoadingIndicator";
+
+const deliveryError = (code?: string) => {
+  if (code === "EMAIL_PROVIDER_NOT_CONFIGURED") return "Email is not configured. Set the SMTP credentials and restart the backend.";
+  if (code === "EMAIL_AUTHENTICATION_FAILED") return "Email authentication failed. Check the SMTP username and app password.";
+  if (code === "EMAIL_DELIVERY_FAILED") return "Email delivery failed. Check the SMTP settings and provider connection.";
+  return `Message not sent (${code ?? "delivery failed"}). Check provider configuration and try again.`;
+};
 
 export default function MessageDialog({ open, lead, onClose }: { open: boolean; lead: Lead; onClose: () => void }) {
   const { user } = useAuth();
@@ -17,15 +25,14 @@ export default function MessageDialog({ open, lead, onClose }: { open: boolean; 
   const send = useMutation({
     mutationFn: () => api.sendMessage(lead.id, { channel, message, templateName: channel === "WHATSAPP" ? templateName : undefined }),
     onSuccess: (result) => {
-      setError(result.status === "FAILED" ? `Message not sent (${result.errorCode ?? "delivery failed"}). Check provider configuration and try again.` : "");
-      setMessage("");
+      setError(result.status === "FAILED" ? deliveryError(result.errorCode) : "");
+      if (result.status !== "FAILED") setMessage("");
       qc.invalidateQueries({ queryKey: ["messages", lead.id] });
     },
     onError: (e) => setError(errorMessage(e)),
   });
 
   const configured = channel === "EMAIL" ? config.data?.emailConfigured : config.data?.whatsappConfigured;
-  const consent = channel === "EMAIL" ? lead.emailOptIn : lead.whatsappOptIn;
   const hasRecipient = channel === "EMAIL" ? !!lead.email : !!lead.phone;
   const historyItems = history.data ?? [];
 
@@ -39,20 +46,21 @@ export default function MessageDialog({ open, lead, onClose }: { open: boolean; 
             <MenuItem value="EMAIL">Email</MenuItem>
             <MenuItem value="WHATSAPP">WhatsApp</MenuItem>
           </TextField>
-          <Alert severity={consent ? "success" : "warning"}>
-            {consent ? "Consent is confirmed for this channel." : "This lead has no confirmed consent for this channel. Update the lead only after consent is obtained."}
-          </Alert>
-          {!configured && <Alert severity="warning">This provider is not configured. Set its environment variables and restart the backend.</Alert>}
+          {config.isLoading && <LoadingIndicator />}
+          {config.isError && <Alert severity="error">Could not load messaging configuration. Please try again.</Alert>}
+          {config.data && !configured && <Alert severity="warning">{channel === "EMAIL" ? "Email is not configured. Set SMTP_HOST, SMTP_FROM, and, for authenticated SMTP, SMTP_USERNAME and SMTP_PASSWORD; then restart the backend." : "This provider is not configured. Set its environment variables and restart the backend."}</Alert>}
           {!hasRecipient && <Alert severity="warning">Add a {channel === "EMAIL" ? "valid email address" : "phone number"} to this lead first.</Alert>}
           {channel === "WHATSAPP" && <TextField required label="Approved WhatsApp template name" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />}
           <TextField required label={channel === "WHATSAPP" ? "Template body variable" : "Message"} multiline minRows={4} value={message} onChange={(e) => setMessage(e.target.value)} inputProps={{ maxLength: 5000 }} />
           {error && <Alert severity="error">{error}</Alert>}
+          {history.isLoading && <LoadingIndicator />}
+          {history.isError && <Alert severity="error">Could not load message history.</Alert>}
           {historyItems.length > 0 && (
             <Stack spacing={1}>
               <Typography variant="subtitle2">Recent delivery attempts</Typography>
               {historyItems.map((item) => (
                 <Typography key={item.id} variant="body2" color={item.status === "FAILED" ? "error" : "text.secondary"}>
-                  {item.channel} · {item.status} · {dateTime(item.createdAt, user?.timeZone)}{item.errorCode ? ` · ${item.errorCode}` : ""}
+                  {item.channel} · {item.status} · {dateTime(item.createdAt, user?.timeZone)}{item.errorCode ? ` · ${deliveryError(item.errorCode)}` : ""}
                 </Typography>
               ))}
             </Stack>
@@ -61,9 +69,9 @@ export default function MessageDialog({ open, lead, onClose }: { open: boolean; 
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose}>Close</Button>
-        <Button variant="contained" disabled={!consent || !configured || !hasRecipient || !message.trim() || (channel === "WHATSAPP" && !templateName.trim()) || send.isPending}
+        <Button variant="contained" disabled={!configured || !hasRecipient || !message.trim() || (channel === "WHATSAPP" && !templateName.trim()) || send.isPending}
           onClick={() => { setError(""); send.mutate(); }}>
-          Send {channel === "EMAIL" ? "email" : "WhatsApp"}
+          {send.isPending ? <CircularProgress size={20} aria-label="Sending" /> : `Send ${channel === "EMAIL" ? "email" : "WhatsApp"}`}
         </Button>
       </DialogActions>
     </Dialog>

@@ -20,11 +20,14 @@ public final class Dtos {
 
     // ---- auth / users
     public record RegisterRequest(@NotBlank String organizationName, @NotBlank String name,
-                                  @NotBlank @Email String email, @NotBlank @Size(min = 8) String password) {}
+                                  @NotBlank @Email String email, @NotBlank @Size(min = 8) String password,
+                                  @Size(min = 3, max = 3) String currency, @Size(max = 100) String timeZone) {}
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
     public record CreateUserRequest(@NotBlank String name, @NotBlank @Email String email,
                                     @NotBlank @Size(min = 8) String password, String role) {}
     public record UpdateUserRequest(@NotBlank String name, @NotBlank @Email String email, @NotBlank String role) {}
+    public record UpdateOrganizationRequest(@NotBlank @Size(max = 200) String name) {}
+    public record OrganizationDto(String name) {}
     public record UserPreferencesRequest(@NotBlank @Size(min = 3, max = 3) String currency,
                                          @NotBlank @Size(max = 100) String timeZone) {}
     public record PasswordResetRequest(@NotBlank @Email String email) {}
@@ -34,7 +37,8 @@ public final class Dtos {
             return new UserDto(u.getId(), u.getName(), u.getEmail(), u.getRole().name(), u.getCurrency(), u.getTimeZone());
         }
     }
-    public record AuthResponse(String token, UserDto user, String organizationName) {}
+    public record AuthResponse(String token, UserDto user, String organizationName, boolean platformAdmin) {}
+    public record PlatformAdminDto(String name, String email, String company, String role) {}
 
     // ---- leads
     public record LeadRequest(@NotBlank String name, String company, @Email String email, String phone,

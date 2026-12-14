@@ -10,13 +10,13 @@ export const STAGES: { key: LeadStatus; label: string; color: string }[] = [
 
 export const stageOf = (s: LeadStatus) => STAGES.find((x) => x.key === s)!;
 
-export const money = (v: number | null | undefined, currency = "INR", locale = navigator.language) =>
-  v == null ? "—" : new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(v);
+export const money = (v: number | null | undefined, currency = "USD", locale = navigator.language) =>
+  v == null ? "—" : new Intl.NumberFormat(locale, { style: "currency", currency }).format(v);
 
-export const dateTime = (iso: string, timeZone = "Asia/Kolkata", locale = navigator.language) =>
+export const dateTime = (iso: string, timeZone = "America/New_York", locale = navigator.language) =>
   new Date(iso).toLocaleString(locale, { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-export const dateOnly = (iso: string, timeZone = "Asia/Kolkata", locale = navigator.language) =>
+export const dateOnly = (iso: string, timeZone = "America/New_York", locale = navigator.language) =>
   new Date(iso).toLocaleDateString(locale, { timeZone, day: "numeric", month: "short", year: "numeric" });
 
 export const toLocalInput = (date: Date, timeZone: string) => {

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Button, Paper, Tab, Tabs } from "@mui/material";
+import { Alert, Button, Paper, Tab, Tabs } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useQuery } from "@tanstack/react-query";
 import PageHeader from "../components/PageHeader";
 import FollowUpList from "../components/FollowUpList";
 import FollowUpDialog from "../components/FollowUpDialog";
+import LoadingIndicator from "../components/LoadingIndicator";
 import { api } from "../services/api";
 
 const TABS = [
@@ -16,7 +17,7 @@ const TABS = [
 export default function FollowUps() {
   const [tab, setTab] = useState("pending");
   const [adding, setAdding] = useState(false);
-  const { data } = useQuery({ queryKey: ["followups", tab], queryFn: () => api.followUps(tab) });
+  const { data, isLoading, isError } = useQuery({ queryKey: ["followups", tab], queryFn: () => api.followUps(tab) });
   const current = TABS.find((t) => t.key === tab)!;
 
   return (
@@ -27,7 +28,9 @@ export default function FollowUps() {
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ px: 2, borderBottom: "1px solid #DDE4E2" }}>
           {TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
         </Tabs>
-        <FollowUpList items={data ?? []} empty={current.empty} />
+        {isLoading ? <LoadingIndicator /> : isError
+          ? <Alert severity="error">Could not load follow-ups.</Alert>
+          : <FollowUpList items={data ?? []} empty={current.empty} />}
       </Paper>
       <FollowUpDialog open={adding} onClose={() => setAdding(false)} />
     </>

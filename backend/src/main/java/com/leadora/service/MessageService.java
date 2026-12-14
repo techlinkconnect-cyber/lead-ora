@@ -4,8 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.leadora.domain.Lead;
+import com.leadora.domain.Organization;
 import com.leadora.domain.OutboundMessage;
 import com.leadora.repo.LeadRepository;
+import com.leadora.repo.OrganizationRepository;
 import com.leadora.repo.OutboundMessageRepository;
 import com.leadora.web.ApiException;
 import com.leadora.web.Dtos.MessageDto;
@@ -29,16 +31,18 @@ public class MessageService {
     private static final String WHATSAPP = "WHATSAPP";
 
     private final LeadRepository leads;
+    private final OrganizationRepository organizations;
     private final OutboundMessageRepository messages;
     private final Environment environment;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
     private final EmailDeliveryService emailDelivery;
 
-    public MessageService(LeadRepository leads, OutboundMessageRepository messages, Environment environment,
+    public MessageService(LeadRepository leads, OrganizationRepository organizations, OutboundMessageRepository messages, Environment environment,
                           ObjectMapper objectMapper, RestClient.Builder restClientBuilder,
                           EmailDeliveryService emailDelivery) {
         this.leads = leads;
+        this.organizations = organizations;
         this.messages = messages;
         this.environment = environment;
         this.objectMapper = objectMapper;
@@ -64,13 +68,6 @@ public class MessageService {
         if (!EMAIL.equals(channel) && !WHATSAPP.equals(channel)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Channel must be EMAIL or WHATSAPP");
         }
-        if (EMAIL.equals(channel) && !lead.isEmailOptIn()) {
-            throw new ApiException(HttpStatus.CONFLICT, "Email consent has not been confirmed for this lead");
-        }
-        if (WHATSAPP.equals(channel) && !lead.isWhatsappOptIn()) {
-            throw new ApiException(HttpStatus.CONFLICT, "WhatsApp consent has not been confirmed for this lead");
-        }
-
         OutboundMessage message = new OutboundMessage();
         message.setOrganizationId(organizationId);
         message.setLeadId(leadId);
@@ -85,7 +82,7 @@ public class MessageService {
                 throw new MessagingProviderException("RECIPIENT_MISSING");
             }
             String providerId = EMAIL.equals(channel)
-                    ? sendEmail(recipient, request.message())
+                    ? sendEmail(organizationId, recipient, request.message())
                     : sendWhatsApp(recipient, request);
             message.setProviderMessageId(providerId);
             message.setStatus("SENT");
@@ -110,8 +107,11 @@ public class MessageService {
                 && has("WHATSAPP_API_VERSION");
     }
 
-    private String sendEmail(String recipient, String body) {
-        emailDelivery.send(recipient, "A message from LeadOra", body);
+    private String sendEmail(UUID organizationId, String recipient, String body) {
+        Organization organization = organizations.findById(organizationId)
+                .orElseThrow(() -> ApiException.notFound("Organization"));
+        String companyName = organization.getName().replaceAll("\\p{Cntrl}+", " ");
+        emailDelivery.send(recipient, "A message from " + companyName, body);
         return null;
     }
 

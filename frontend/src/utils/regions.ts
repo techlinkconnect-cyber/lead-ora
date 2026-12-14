@@ -1,0 +1,27 @@
+export const currencies = Intl.supportedValuesOf("currency");
+
+export const timeZones = [
+  { value: "UTC", label: "UTC" },
+  { value: "America/New_York", label: "US & Canada Eastern (EST/EDT)" },
+  { value: "America/Chicago", label: "US & Canada Central (CST/CDT)" },
+  { value: "America/Denver", label: "US & Canada Mountain (MST/MDT)" },
+  { value: "America/Phoenix", label: "US Arizona (MST)" },
+  { value: "America/Los_Angeles", label: "US & Canada Pacific (PST/PDT)" },
+  { value: "America/Anchorage", label: "US Alaska (AKST/AKDT)" },
+  { value: "Pacific/Honolulu", label: "US Hawaii (HST)" },
+  { value: "America/Mexico_City", label: "Mexico City" },
+  { value: "America/Sao_Paulo", label: "Brazil - São Paulo" },
+  { value: "Europe/London", label: "UK & Ireland (GMT/BST)" },
+  { value: "Europe/Paris", label: "Central Europe (CET/CEST)" },
+  { value: "Europe/Athens", label: "Eastern Europe (EET/EEST)" },
+  { value: "Africa/Johannesburg", label: "South Africa (SAST)" },
+  { value: "Asia/Dubai", label: "UAE (GST)" },
+  { value: "Asia/Kolkata", label: "India (IST)" },
+  { value: "Asia/Singapore", label: "Singapore (SGT)" },
+  { value: "Asia/Shanghai", label: "China (CST)" },
+  { value: "Asia/Tokyo", label: "Japan (JST)" },
+  { value: "Australia/Perth", label: "Australia Perth (AWST)" },
+  { value: "Australia/Adelaide", label: "Australia Adelaide (ACST/ACDT)" },
+  { value: "Australia/Sydney", label: "Australia Sydney (AEST/AEDT)" },
+  { value: "Pacific/Auckland", label: "New Zealand (NZST/NZDT)" },
+];

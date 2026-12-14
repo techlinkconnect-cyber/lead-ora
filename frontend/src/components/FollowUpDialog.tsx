@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../services/api";
 import { errorMessage, fromLocalInput, toLocalInput } from "../utils/format";
 import { useAuth } from "../hooks/useAuth";
+import LoadingIndicator from "./LoadingIndicator";
 
 const tomorrow9 = (timeZone: string) => {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
@@ -14,7 +15,7 @@ const tomorrow9 = (timeZone: string) => {
 
 export default function FollowUpDialog({ open, leadId, onClose }: { open: boolean; leadId?: string; onClose: () => void }) {
   const { user } = useAuth();
-  const timeZone = user?.timeZone ?? "Asia/Kolkata";
+  const timeZone = user?.timeZone ?? "America/New_York";
   const qc = useQueryClient();
   const [lead, setLead] = useState(leadId ?? "");
   const [title, setTitle] = useState("");
@@ -37,6 +38,8 @@ export default function FollowUpDialog({ open, leadId, onClose }: { open: boolea
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
+          {!leadId && leads.isLoading && <LoadingIndicator />}
+          {!leadId && leads.isError && <Alert severity="error">Could not load leads.</Alert>}
           {!leadId && (
             <TextField select label="Lead" value={lead} onChange={(e) => setLead(e.target.value)}>
               {leads.data?.items.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}{l.company ? ` · ${l.company}` : ""}</MenuItem>)}

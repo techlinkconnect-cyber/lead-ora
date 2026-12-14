@@ -30,12 +30,12 @@ public class FollowUpService {
             case "completed" -> repo.findTop100ByOrganizationIdAndCompletedTrueOrderByCompletedAtDesc(org);
             default -> repo.findByOrganizationIdAndCompletedFalseOrderByDueAtAsc(org);
         };
-        return toDtos(items);
+        return toDtos(org, items);
     }
 
     @Transactional(readOnly = true)
     public List<FollowUpDto> forLead(UUID org, UUID leadId) {
-        return toDtos(repo.findByOrganizationIdAndLeadIdOrderByDueAtAsc(org, leadId));
+        return toDtos(org, repo.findByOrganizationIdAndLeadIdOrderByDueAtAsc(org, leadId));
     }
 
     @Transactional
@@ -54,7 +54,7 @@ public class FollowUpService {
         FollowUp f = find(org, id);
         f.setCompleted(completed);
         f.setCompletedAt(completed ? Instant.now() : null);
-        return toDtos(List.of(repo.save(f))).get(0);
+        return toDtos(org, List.of(repo.save(f))).get(0);
     }
 
     @Transactional
@@ -64,8 +64,9 @@ public class FollowUpService {
         return repo.findByIdAndOrganizationId(id, org).orElseThrow(() -> ApiException.notFound("Follow-up"));
     }
 
-    private List<FollowUpDto> toDtos(List<FollowUp> items) {
-        Map<UUID, String> names = leads.findAllById(items.stream().map(FollowUp::getLeadId).distinct().toList())
+    private List<FollowUpDto> toDtos(UUID org, List<FollowUp> items) {
+        if (items.isEmpty()) return List.of();
+        Map<UUID, String> names = leads.findByOrganizationIdAndIdIn(org, items.stream().map(FollowUp::getLeadId).distinct().toList())
                 .stream().collect(Collectors.toMap(Lead::getId, Lead::getName, (a, b) -> a));
         return items.stream().map(f -> FollowUpDto.from(f, names.getOrDefault(f.getLeadId(), "Deleted lead"))).toList();
     }

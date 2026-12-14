@@ -1,8 +1,9 @@
-import { Box, Paper, Skeleton, Typography } from "@mui/material";
+import { Alert, Box, Paper, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import PageHeader from "../components/PageHeader";
 import FollowUpList from "../components/FollowUpList";
+import LoadingIndicator from "../components/LoadingIndicator";
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import { STAGES, money } from "../utils/format";
@@ -28,7 +29,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" subtitle="Where your leads stand today" />
-      {!d ? <Skeleton variant="rounded" height={96} /> : (
+      {dash.isLoading ? <LoadingIndicator /> : dash.isError ? <Alert severity="error">Could not load the dashboard.</Alert> : d && (
         <Paper sx={{ display: "flex", flexWrap: "wrap", mb: 3 }}>
           <Stat label="Total leads" value={d.totalLeads} />
           <Stat label="Conversion rate" value={`${d.conversionRate}%`} />
@@ -40,7 +41,7 @@ export default function Dashboard() {
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" } }}>
         <Paper sx={{ p: 3 }}>
           <Typography variant="h6" sx={{ mb: 2 }}>Leads by stage</Typography>
-          <Box sx={{ height: 280 }}>
+          {dash.isLoading ? <LoadingIndicator /> : dash.isError ? <Alert severity="error">Could not load lead stages.</Alert> : <Box sx={{ height: 280 }}>
             <ResponsiveContainer>
               <BarChart data={chart} layout="vertical" margin={{ left: 16, right: 24 }}>
                 <XAxis type="number" allowDecimals={false} hide />
@@ -51,11 +52,13 @@ export default function Dashboard() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </Box>
+          </Box>}
         </Paper>
         <Paper>
           <Typography variant="h6" sx={{ p: 3, pb: 1 }}>Next follow-ups</Typography>
-          <FollowUpList items={(upcoming.data ?? []).slice(0, 6)} empty="No pending follow-ups. Add one from a lead." />
+          {upcoming.isLoading ? <LoadingIndicator /> : upcoming.isError
+            ? <Alert severity="error">Could not load follow-ups.</Alert>
+            : <FollowUpList items={(upcoming.data ?? []).slice(0, 6)} empty="No pending follow-ups. Add one from a lead." />}
         </Paper>
       </Box>
     </>

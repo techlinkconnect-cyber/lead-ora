@@ -2,6 +2,7 @@ import { Alert, Box, Button, Paper, Stack, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
+import LoadingIndicator from "../components/LoadingIndicator";
 import { api } from "../services/api";
 import { dateTime } from "../utils/format";
 import { useAuth } from "../hooks/useAuth";
@@ -22,7 +23,7 @@ export default function Notifications() {
       <PageHeader title="Notifications" subtitle={`${unread.length} unread in-app reminder${unread.length === 1 ? "" : "s"}`} />
       {markRead.isError && <Alert severity="error" sx={{ mb: 2 }}>Could not mark the reminder as read. Please try again.</Alert>}
       <Paper>
-        {!query.data?.length ? (
+        {query.isLoading ? <LoadingIndicator /> : query.isError && !query.data ? <Alert severity="error">Could not load notifications.</Alert> : !query.data?.length ? (
           <Typography color="text.secondary" sx={{ p: 3 }}>Due follow-ups will appear here as in-app reminders. No email or WhatsApp messages are sent automatically.</Typography>
         ) : (
           <Stack divider={<Box sx={{ borderBottom: 1, borderColor: "divider" }} />}>

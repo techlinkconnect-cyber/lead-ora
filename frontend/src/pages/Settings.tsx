@@ -5,18 +5,18 @@ import PageHeader from "../components/PageHeader";
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import { errorMessage } from "../utils/format";
-
-const currencies = Intl.supportedValuesOf("currency");
-const timeZones = Array.from(new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])).sort();
+import { currencies, timeZones } from "../utils/regions";
 
 export default function Settings() {
   const { user, updateUser } = useAuth();
   const queryClient = useQueryClient();
-  const [currency, setCurrency] = useState(user?.currency ?? "INR");
-  const [timeZone, setTimeZone] = useState(user?.timeZone ?? "Asia/Kolkata");
+  const [currency, setCurrency] = useState(user?.currency ?? "USD");
+  const [timeZone, setTimeZone] = useState(user?.timeZone ?? "America/New_York");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const zoneOptions = timeZones.some((zone) => zone.value === timeZone)
+    ? timeZones : [{ value: timeZone, label: `${timeZone} (current)` }, ...timeZones];
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -48,8 +48,9 @@ export default function Settings() {
             renderInput={(params) => <TextField {...params} label="Currency" helperText="All supported ISO currencies" />}
           />
           <Autocomplete
-            options={timeZones}
+            options={zoneOptions.map((zone) => zone.value)}
             value={timeZone}
+            getOptionLabel={(value) => zoneOptions.find((zone) => zone.value === value)?.label ?? value}
             onChange={(_, value) => value && setTimeZone(value)}
             renderInput={(params) => <TextField {...params} label="Time zone" helperText="Used for dates, reminders, and the dashboard’s due-today count" />}
           />

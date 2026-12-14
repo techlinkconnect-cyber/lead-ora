@@ -10,6 +10,8 @@ import LogoutIcon from "@mui/icons-material/LogoutOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsIcon from "@mui/icons-material/NotificationsOutlined";
 import SettingsIcon from "@mui/icons-material/SettingsOutlined";
+import SupportIcon from "@mui/icons-material/SupportAgentOutlined";
+import AdminIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import { Badge } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../hooks/useAuth";
@@ -24,11 +26,12 @@ const NAV = [
   { to: "/notifications", label: "Notifications", icon: <NotificationsIcon /> },
   { to: "/settings", label: "Settings", icon: <SettingsIcon /> },
   { to: "/team", label: "Team", icon: <GroupsIcon /> },
+  { to: "/support", label: "Support", icon: <SupportIcon /> },
 ];
 const WIDTH = 232;
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { user, organization, signOut } = useAuth();
+  const { user, organization, platformAdmin, signOut } = useAuth();
   const nav = useNavigate();
   const wide = useMediaQuery("(min-width:900px)");
   const [open, setOpen] = useState(false);
@@ -44,7 +47,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <Typography variant="caption" sx={{ color: "#8FA6AD" }}>{organization}</Typography>
       </Box>
       <List sx={{ px: 1.5, flex: 1 }}>
-        {NAV.map((n) => (
+        {[...NAV, ...(platformAdmin ? [{ to: "/platform-admins", label: "All admins", icon: <AdminIcon /> }] : [])].map((n) => (
           <ListItemButton
             key={n.to} component={NavLink} to={n.to} end={n.to === "/"} onClick={() => setOpen(false)}
             sx={{ borderRadius: 1.5, mb: 0.5, color: "#B9C9CD", "&.active": { bgcolor: "rgba(61,214,181,.14)", color: "#fff" }, "&:hover": { bgcolor: "rgba(255,255,255,.06)" } }}

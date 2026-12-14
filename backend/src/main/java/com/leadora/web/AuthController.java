@@ -22,6 +22,11 @@ public class AuthController {
     @PostMapping("/auth/register") @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest r) { return auth.register(r); }
 
+    @GetMapping("/auth/region-currency")
+    public Map<String, String> regionCurrency(@RequestParam String region) {
+        return Map.of("currency", auth.currencyForRegion(region));
+    }
+
     @PostMapping("/auth/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest r) { return auth.login(r); }
 
@@ -42,6 +47,13 @@ public class AuthController {
 
     @GetMapping("/users")
     public List<UserDto> team(@AuthenticationPrincipal AuthUser u) { return auth.team(u.organizationId()); }
+
+    @PatchMapping("/organization")
+    @PreAuthorize("hasRole('ADMIN')")
+    public OrganizationDto updateOrganization(@AuthenticationPrincipal AuthUser u,
+                                              @Valid @RequestBody UpdateOrganizationRequest r) {
+        return auth.updateOrganization(u.organizationId(), r);
+    }
 
     @PostMapping("/users") @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
