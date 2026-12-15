@@ -1,0 +1,12 @@
+Cloud: https://xenaxcloud.com/
+VPS server: 50627286
+Hostname: 50627286.client.xenaxcloud.com
+Primary IP: 160.191.14.89
+IPv6:
+2001:df4:6bc0:bbbb:0000:0000:9f6c:ba85
+
+SSH username: root
+SSH password: Not stored in Git. Rotate it if it was shared.
+
+Application: http://160.191.14.89
+Backend API: http://160.191.14.89/api
