@@ -7,7 +7,7 @@ leadora/
 ├── frontend/     React 18 + TypeScript + Vite + MUI (UI)
 ├── backend/      Java 21 + Spring Boot 3.3 (REST API, JWT auth)
 ├── database/     Flyway migrations (PostgreSQL)
-└── deployment/   Dockerfiles, Nginx, Docker Compose for OCI
+└── deployment/   Dockerfiles, Nginx, and Docker Compose
 ```
 
 ## Roadmap status
@@ -58,25 +58,25 @@ Use **Support** to send an issue email to techlink.connect@gmail.com using the c
 - On the V3 migration, existing sessions will need to sign in again; deleted users, demoted admins, and password-reset sessions are invalidated immediately.
 - The feature schemas are in `database/migrations/`; Flyway applies them. Point local development at a development database/Neon branch before starting a backend that will apply migrations; do not point a first run at production.
 
-## Deploy (OCI low-memory VM)
+## Deploy (low-memory VPS)
 
-Build the artifacts on a workstation rather than on the 1 GiB OCI VM:
+Build the artifacts on a workstation rather than on the VPS:
 ```bash
 mvn -f backend/pom.xml -DskipTests package
 (cd frontend && npm install && npm run build)
 ```
 
-Transfer the backend JAR, `frontend/dist`, and deployment config files to the VM. On the VM, create
+Transfer the backend JAR, `frontend/dist`, and deployment config files to the VPS. On the VPS, create
 `deployment/.env` from `.env.example` with the Neon credentials and a fresh JWT secret. Do not transfer
 `.env.local` or commit either secret file. Then run:
 ```bash
 cd deployment
-docker compose -f docker-compose.yml -f docker-compose.oci.yml up -d --build
+docker compose up -d --build
 ```
 
-The OCI-specific Dockerfiles use those prebuilt artifacts and cap the Java heap for the small VM.
-The deployment binds the UI to `127.0.0.1:8080` on the VM. Keep public ingress closed until a domain
-and HTTPS certificate are configured; do not expose login over plain HTTP.
+The deployment Dockerfiles can build on the VPS or use prebuilt artifacts. Configure the Java heap
+for the VPS memory size. The deployment should bind the UI behind a domain and HTTPS proxy. Do not
+expose login over plain HTTP in production.
 
 ## API summary
 

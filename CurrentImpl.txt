@@ -14,7 +14,7 @@ docker compose -f docker-compose.dev.yml up -d
 cd backend && mvn spring-boot:run
 cd frontend && npm install && npm run dev
 
-For deployment, deployment/ has Dockerfiles, Nginx, Compose and a Let's Encrypt config for the OCI VM. The README has the steps and the full endpoint list.
+For deployment, deployment/ has Dockerfiles, Nginx, Compose and a Let's Encrypt example for a Linux VPS. The README has the steps and the full endpoint list.
 
 Not included:
 

@@ -1,4 +1,4 @@
-# For low-memory OCI VMs, build artifacts first and use docker-compose.oci.yml.
+# For low-memory VPS hosts, build artifacts on a workstation or use the standard deployment Dockerfiles.
 services:
   backend:
     build:

@@ -30,9 +30,9 @@ For **LeadOra – Lead Generation and Lead Management SaaS**, I recommend the fo
 
 | Layer                   | Technology                        | Purpose                                |
 | ----------------------- | --------------------------------- | -------------------------------------- |
-| Cloud hosting           | Oracle Cloud Infrastructure (OCI) | Host the application                   |
-| Compute                 | OCI Ampere A1 VM (ARM64)          | Run application containers             |
-| Operating system        | Ubuntu Server                     | Server operating system                |
+| Cloud hosting           | VPS provider                       | Host the application                   |
+| Compute                 | Linux VPS                           | Run application containers             |
+| Operating system        | Linux Server                       | Server operating system                |
 | Containers              | Docker                            | Package frontend, backend and database |
 | Container orchestration | Docker Compose                    | Run MVP services                       |
 | Web server              | Nginx                             | Serve React and reverse-proxy APIs     |
@@ -122,7 +122,7 @@ Selected
 
 **Deployment**
 
-# **OCI + Docker + Nginx**
+# **Linux VPS + Docker + Nginx**
 
 **Source control**
 
@@ -131,9 +131,3 @@ Selected
 **My recommendation:** Don't introduce microservices, Kubernetes, Redis, or a separate Python service at this stage. Start with a modular Spring Boot monolith, one React application, and one PostgreSQL database. This is sufficient for a serious MVP and avoids unnecessary infrastructure costs.
 
 Next, I can prepare the **complete development roadmap with backend modules, database tables, REST API endpoints, and frontend screens** for LeadOra.
-
-Cloud : https://www.ovhcloud.com/en-in/vps/vps-india/?utm_source=chatgpt.com
-
-Or 
-
-https://xenaxcloud.com/vps-server/#vps-pricing

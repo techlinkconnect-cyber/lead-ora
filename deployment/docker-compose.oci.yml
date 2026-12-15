@@ -1,8 +1,0 @@
-services:
-  backend:
-    build:
-      dockerfile: deployment/Dockerfile.backend.oci
-
-  frontend:
-    build:
-      dockerfile: deployment/Dockerfile.frontend.oci
